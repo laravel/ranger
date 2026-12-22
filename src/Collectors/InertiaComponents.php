@@ -83,24 +83,10 @@ class InertiaComponents
             }
 
             if (in_array($key, $same)) {
-                if (get_class($value) !== get_class($existingData[$key])) {
-                    $value1 = $value instanceof UnionType ? $value->types : [$value];
-                    $value2 = $existingData[$key] instanceof UnionType ? $existingData[$key]->types : [$existingData[$key]];
-                    $existingData[$key] = Type::union(...$value1, ...$value2);
-                }
+                $either = Type::either($existingData[$key], $value);
+                $existingData[$key] = Type::collapseArrays($either)->optional($existingData[$key]->isOptional() || $value->isOptional());
             } else {
-                $value = $value->optional();
-                $existingData[$key] = $value;
-            }
-
-            if ($value instanceof ArrayType && ($existingData[$key] ?? null) instanceof ArrayType) {
-                $newValue = self::mergeComponentData(
-                    $component,
-                    $existingData[$key]->value,
-                    $value,
-                );
-
-                $existingData[$key] = (new ArrayType($newValue))->optional($value->isOptional());
+                $existingData[$key] = $value->optional();
             }
 
             if ($value instanceof CallableType) {
