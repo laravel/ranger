@@ -18,6 +18,10 @@ class RouteParameter
         public ?string $key,
         public readonly ?string $default,
         public readonly ?ReflectionParameter $bound = null,
+        /** @var list<string|int>|null the values an enum accepts */
+        public readonly ?array $allowed = null,
+        /** optional only because the app sets a default while a request runs */
+        public readonly bool $needsDefault = false,
     ) {
         $this->placeholder = $optional ? "{{$name}?}" : "{{$name}}";
         $this->types = $this->resolveTypes();

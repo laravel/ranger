@@ -60,6 +60,11 @@ class InertiaSharedData extends Collector
             $data = new ArrayType($finalArray);
         }
 
+        // Inertia types `errors` itself, from the setting below.
+        if ($data instanceof ArrayType && array_key_exists('errors', $data->value)) {
+            $data = (new ArrayType(array_diff_key($data->value, ['errors' => true])))->withUnknownKeys($data->hasUnknownKeys());
+        }
+
         $withAllErrors = $result->hasProperty('withAllErrors')
             && $result->getProperty('withAllErrors')->type instanceof BoolType
             && $result->getProperty('withAllErrors')->type->value === true;

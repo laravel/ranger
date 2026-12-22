@@ -7,12 +7,15 @@ use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Routing\Route as BaseRoute;
 use Illuminate\Routing\RouteAction;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Reflector;
 use Illuminate\Support\Str;
+use Laravel\Ranger\Collectors\Enums;
 use Laravel\Ranger\Support\HasPaths;
 use Laravel\Ranger\Support\RouteParameter;
 use Laravel\Ranger\Support\Verb;
 use Laravel\SerializableClosure\Support\ReflectionClosure;
 use ReflectionClass;
+use ReflectionParameter;
 
 class Route
 {
@@ -38,7 +41,12 @@ class Route
         protected ?string $forcedScheme,
         protected ?string $forcedRoot
     ) {
-        //
+        // Laravel looks a default up by the parameter's binding field too, as in `team:slug`.
+        foreach ($base->bindingFields() as $name => $field) {
+            if ($paramDefaults->has("{$name}:{$field}")) {
+                $this->paramDefaults = $this->paramDefaults->merge([$name => $paramDefaults->get("{$name}:{$field}")]);
+            }
+        }
     }
 
     public function hasController(): bool
@@ -244,6 +252,7 @@ class Route
     protected function resolveParameters(): Collection
     {
         $optionalParameters = collect($this->base->toSymfonyRoute()->getDefaults());
+        $enumParams = collect($this->base->signatureParameters(['backedEnum' => true]));
         $signatureParams = collect($this->base->signatureParameters(['subClass' => UrlRoutable::class]));
 
         return collect($this->base->parameterNames())->map(fn ($name) => new RouteParameter(
@@ -252,7 +261,20 @@ class Route
             $this->base->bindingFieldFor($name),
             $this->paramDefaults->get($name),
             $signatureParams->first(fn ($p) => Str::snake($p->getName()) === Str::snake($name)),
+            $this->enumValues($enumParams->first(fn ($p) => Str::snake($p->getName()) === Str::snake($name))),
+            ! $optionalParameters->has($name) && $this->paramDefaults->has($name) && $this->paramDefaults->get($name) === null,
         ));
+    }
+
+    /**
+     * @return list<string|int>|null
+     */
+    protected function enumValues(?ReflectionParameter $parameter): ?array
+    {
+        $enum = $parameter === null ? null : Reflector::getParameterClassName($parameter);
+        $cases = $enum === null ? [] : app(Enums::class)->get($enum)->cases ?? [];
+
+        return $cases === [] ? null : array_values($cases);
     }
 
     protected function basePath(): string

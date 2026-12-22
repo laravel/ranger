@@ -281,18 +281,24 @@ class Routes extends Collector
                     $valueToken = $tokens[$index + $count];
                 }
 
-                $isString = is_array($valueToken) && $valueToken[0] === T_CONSTANT_ENCAPSED_STRING;
-                $value = $this->tokenValue($valueToken[1]);
+                $after = $index + $count + 1;
 
-                if (! $isString) {
-                    $value = match ($value) {
-                        'true' => 1,
-                        'false' => 0,
-                        default => $value,
-                    };
+                while (is_array($tokens[$after] ?? null) && $tokens[$after][0] === T_WHITESPACE) {
+                    $after++;
                 }
 
-                $defaults[$this->tokenValue($previousToken[1])] = $value;
+                // Anything but a lone literal is only known while a request
+                // runs, so the browser has to be told it by setUrlDefaults().
+                $isLiteral = is_array($valueToken) && in_array($tokens[$after] ?? null, [',', ']', ')'], true);
+
+                $defaults[$this->tokenValue($previousToken[1])] = match (true) {
+                    ! $isLiteral => null,
+                    $valueToken[0] === T_CONSTANT_ENCAPSED_STRING => $this->tokenValue($valueToken[1]),
+                    in_array($valueToken[0], [T_LNUMBER, T_DNUMBER], true) => $valueToken[1],
+                    strtolower($valueToken[1]) === 'true' => 1,
+                    strtolower($valueToken[1]) === 'false' => 0,
+                    default => null,
+                };
             }
 
             // Check for the closing bracket of the array

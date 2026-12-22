@@ -14,6 +14,7 @@ use Laravel\Ranger\Collectors\Models;
 use Laravel\Ranger\Components\Model;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\ClassType;
+use Laravel\Surveyor\Types\MixedType;
 use Laravel\Surveyor\Types\Type;
 use Laravel\Surveyor\Types\UnionType;
 
@@ -278,6 +279,15 @@ describe('documented properties', function () {
         expect($attributes['name']->isOptional())->toBeFalse();
         expect($attributes['books_count']->isOptional())->toBeFalse();
     });
+});
+
+it('points a morphTo relation at every model its docblock names', function () {
+    $relations = $this->collector->collect()->first(fn (Model $m) => $m->name === Shelf::class)->getRelations();
+    $models = array_filter($relations['keeper']->types, fn ($type) => $type instanceof ClassType);
+
+    expect(array_values(array_map(fn (ClassType $type) => $type->value, $models)))->toEqualCanonicalizing([Post::class, User::class]);
+    expect($relations['keeper']->isNullable())->toBeTrue();
+    expect($relations['location'])->toBeInstanceOf(MixedType::class);
 });
 
 it('lets a relation share the name of a column', function () {
