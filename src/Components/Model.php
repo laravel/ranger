@@ -37,9 +37,25 @@ class Model
 
     protected bool $snakeCaseAttributes = true;
 
+    protected bool $unknownColumns = false;
+
     public function __construct(public readonly string $name)
     {
         //
+    }
+
+    public function setUnknownColumns(bool $unknownColumns): void
+    {
+        $this->unknownColumns = $unknownColumns;
+    }
+
+    /**
+     * Whether the model's table couldn't be read, so that it has more
+     * attributes than the ones listed here.
+     */
+    public function hasUnknownColumns(): bool
+    {
+        return $this->unknownColumns;
     }
 
     public function setSnakeCaseAttributes(bool $snakeCaseAttributes): void

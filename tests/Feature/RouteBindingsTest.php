@@ -6,6 +6,7 @@ use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as BaseRoute;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use Laravel\Ranger\Collectors\Enums;
 use Laravel\Ranger\Collectors\Response;
 use Laravel\Ranger\Components\Route;
 use Laravel\Surveyor\Types\ArrayType;
@@ -39,6 +40,15 @@ it('lists the values a parameter bound to an enum accepts', function () {
     $parameter = componentFor(RouteFacade::get('/statuses/{status}', fn (Status $status) => $status))->parameters()->first();
 
     expect($parameter->allowed)->toBe(array_column(Status::cases(), 'value'));
+});
+
+it('still describes a route when its enum cannot be collected', function () {
+    app()->bind(Enums::class, fn () => throw new RuntimeException('Broken enum'));
+
+    $parameter = componentFor(RouteFacade::get('/statuses/{status}', fn (Status $status) => $status))->parameters()->first();
+
+    expect($parameter->name)->toBe('status')
+        ->and($parameter->allowed)->toBeNull();
 });
 
 it('finds a default under the parameter name and its binding field', function () {

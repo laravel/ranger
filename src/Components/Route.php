@@ -14,8 +14,10 @@ use Laravel\Ranger\Support\HasPaths;
 use Laravel\Ranger\Support\RouteParameter;
 use Laravel\Ranger\Support\Verb;
 use Laravel\SerializableClosure\Support\ReflectionClosure;
+use Laravel\Surveyor\Debug\Debug;
 use ReflectionClass;
 use ReflectionParameter;
+use Throwable;
 
 class Route
 {
@@ -272,7 +274,15 @@ class Route
     protected function enumValues(?ReflectionParameter $parameter): ?array
     {
         $enum = $parameter === null ? null : Reflector::getParameterClassName($parameter);
-        $cases = $enum === null ? [] : app(Enums::class)->get($enum)->cases ?? [];
+
+        try {
+            $cases = $enum === null ? [] : app(Enums::class)->get($enum)->cases ?? [];
+        } catch (Throwable $e) {
+            // The enum collector reports its own failures; the route still works.
+            Debug::error($e, 'Reading the values of a route enum');
+
+            return null;
+        }
 
         return $cases === [] ? null : array_values($cases);
     }
