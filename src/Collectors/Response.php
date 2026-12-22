@@ -3,7 +3,9 @@
 namespace Laravel\Ranger\Collectors;
 
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Enumerable;
 use Laravel\Ranger\Components\JsonApiResponse;
 use Laravel\Ranger\Components\JsonResponse;
 use Laravel\Ranger\Components\ResourceResponse;
@@ -11,10 +13,12 @@ use Laravel\Ranger\Support\AnalyzesRoutes;
 use Laravel\Surveyor\Analyzed\MethodResult;
 use Laravel\Surveyor\Analyzer\Analyzer;
 use Laravel\Surveyor\Analyzer\ArrayableResolver;
+use Laravel\Surveyor\Types\ArrayShapeType;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\ClassType;
 use Laravel\Surveyor\Types\Entities\InertiaRender;
 use Laravel\Surveyor\Types\Entities\JsonApiResourceResponse as SurveyorJsonApiResourceResponse;
+use Laravel\Surveyor\Types\Entities\JsonResponse as SurveyorJsonResponse;
 use Laravel\Surveyor\Types\Entities\ResourceResponse as SurveyorResourceResponse;
 use Laravel\Surveyor\Types\IntersectionType;
 use Laravel\Surveyor\Types\UnionType;
@@ -65,13 +69,21 @@ class Response
 
     protected function getJsonResponse(MethodResult $result): array
     {
-        /** @var ArrayType[] $responses */
+        /** @var list<ArrayType|ArrayShapeType> $responses */
         $responses = $this->filterReturnTypesFor(
             $result,
-            fn ($type) => $type instanceof ArrayType,
+            fn ($type) => $type instanceof ArrayType || $type instanceof ArrayShapeType,
         );
 
-        return array_map(fn ($response) => new JsonResponse($response->value), $responses);
+        $sent = $this->filterReturnTypesFor(
+            $result,
+            fn ($type) => $type instanceof SurveyorJsonResponse && ! $type->sentByResource,
+        );
+
+        return array_map(
+            fn ($type) => new JsonResponse($type instanceof ArrayType && ! $type->isList() && ! $type->hasUnknownKeys() ? $type->value : $type),
+            [...$responses, ...array_column($sent, 'data')],
+        );
     }
 
     protected function getResourceResponse(MethodResult $result): array
@@ -103,7 +115,7 @@ class Response
             resourceClass: $response->resourceClass,
             attributes: $response->attributes instanceof ArrayType ? $response->attributes->value : [],
             relationships: $response->relationships instanceof ArrayType ? $response->relationships->value : [],
-            links: $response->links instanceof ArrayType ? $response->links->value : [],
+            links: $response->links instanceof ArrayType ? $response->links->value : ($response->links ?? []),
             meta: $response->meta instanceof ArrayType ? $response->meta->value : [],
             isCollection: $response->isCollection,
             additional: $response->additional instanceof ArrayType ? $response->additional->value : [],
@@ -122,6 +134,12 @@ class Response
         $resolved = [];
 
         foreach ($responses as $classType) {
+            if ($this->isDescribedByName($classType)) {
+                $resolved[] = new JsonResponse($classType);
+
+                continue;
+            }
+
             $arrayType = $resolver->resolve($classType);
 
             if ($arrayType instanceof ArrayType) {
@@ -132,6 +150,16 @@ class Response
         return $resolved;
     }
 
+    /**
+     * A model has a type of its own to point at, and a collection carries its
+     * items in its generics.
+     */
+    protected function isDescribedByName(ClassType $type): bool
+    {
+        return ! $type->isClassString()
+            && (is_a($type->resolved(), Model::class, true) || is_a($type->resolved(), Enumerable::class, true));
+    }
+
     protected function filterReturnTypesFor(MethodResult $result, Closure $filter): array
     {
         $returnType = $result->returnType();
@@ -140,6 +168,12 @@ class Response
         $returnTypes = ($returnType instanceof UnionType || $returnType instanceof IntersectionType)
             ? $returnType->types
             : [$returnType];
+
+        // A resource's own response is told apart by the resource.
+        $returnTypes = array_map(
+            fn ($type) => $type instanceof SurveyorJsonResponse && $type->sentByResource ? $type->data : $type,
+            $returnTypes,
+        );
 
         return array_values(array_filter($returnTypes, $filter));
     }
