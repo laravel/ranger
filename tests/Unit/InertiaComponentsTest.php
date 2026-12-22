@@ -148,3 +148,16 @@ describe('InertiaComponents static class', function () {
         expect($component->data['canRegister']->isOptional())->toBeTrue();
     });
 });
+
+it('keeps every type one prop has across the places that render a page', function () {
+    $component = 'Merged/'.uniqid();
+
+    InertiaComponents::addComponent($component, new ArrayType(['plan' => Type::string(), 'team' => new ArrayType(['id' => Type::int()])]));
+    InertiaComponents::addComponent($component, new ArrayType(['plan' => Type::null(), 'team' => new ArrayType(['id' => Type::int(), 'name' => Type::string()])]));
+
+    $data = InertiaComponents::getComponent($component)->data;
+
+    expect($data['plan']->isNullable())->toBeTrue();
+    expect($data['team']->value['id']->isOptional())->toBeFalse();
+    expect($data['team']->value['name']->isOptional())->toBeTrue();
+});
