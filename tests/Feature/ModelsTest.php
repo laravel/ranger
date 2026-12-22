@@ -5,12 +5,17 @@ use App\Models\AttributeVisibility;
 use App\Models\Comment;
 use App\Models\Invoice;
 use App\Models\Post;
+use App\Models\Shelf;
 use App\Models\User;
 use App\Models\Visibility;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Ranger\Collectors\Models;
 use Laravel\Ranger\Components\Model;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\ClassType;
+use Laravel\Surveyor\Types\Type;
+use Laravel\Surveyor\Types\UnionType;
 
 beforeEach(function () {
     $this->collector = app(Models::class);
@@ -248,6 +253,43 @@ describe('serialization visibility', function () {
 
         expect($model->getAppends())->toEqualCanonicalizing(['avatar_url', 'full_name']);
     });
+});
+
+describe('documented properties', function () {
+    beforeEach(fn () => forgetAnalysis());
+
+    afterEach(fn () => forgetAnalysis());
+
+    it('may leave out one that no column backs, such as a count', function () {
+        Schema::create('shelves', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+        });
+
+        $attributes = $this->collector->collect()->first(fn (Model $m) => $m->name === Shelf::class)->getAttributes();
+
+        expect($attributes['name']->isOptional())->toBeFalse();
+        expect($attributes['books_count']->isOptional())->toBeTrue();
+    });
+
+    it('keeps them all when the columns are unknown', function () {
+        $attributes = $this->collector->collect()->first(fn (Model $m) => $m->name === Shelf::class)->getAttributes();
+
+        expect($attributes['name']->isOptional())->toBeFalse();
+        expect($attributes['books_count']->isOptional())->toBeFalse();
+    });
+});
+
+it('lets a relation share the name of a column', function () {
+    $model = new Model(Shelf::class);
+    $model->addAttribute('owner', Type::string());
+    $model->addRelation('owner', (new ClassType(User::class))->optional());
+
+    $owner = $model->visibleProperties()['owner'];
+
+    expect($owner)->toBeInstanceOf(UnionType::class);
+    expect($owner->isOptional())->toBeFalse();
+    expect($owner->types)->toHaveCount(2);
 });
 
 describe('snake case attributes', function () {
