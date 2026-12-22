@@ -4,6 +4,7 @@ namespace Laravel\Ranger\Components;
 
 use Laravel\Ranger\Concerns\HasFilePath;
 use Laravel\Surveyor\Types\Contracts\Type;
+use Laravel\Surveyor\Types\Type as Types;
 
 class Model
 {
@@ -134,7 +135,14 @@ class Model
      */
     public function visibleProperties(): array
     {
-        $properties = array_merge($this->attributes, $this->relations);
+        $properties = $this->attributes;
+
+        foreach ($this->relations as $name => $relation) {
+            // A loaded relation takes the place of a column with the same name.
+            $properties[$name] = isset($properties[$name])
+                ? Types::either($properties[$name]->required(), $relation->required())->optional($properties[$name]->isOptional() && $relation->isOptional())
+                : $relation;
+        }
 
         if ($this->visible !== []) {
             return array_intersect_key($properties, array_flip($this->visible));

@@ -90,10 +90,18 @@ class Models extends Collector
         $this->modelComponents->offsetSet($modelComponent->name, $modelComponent);
         $modelComponent->setFilePath($result->filePath());
 
+        // Without a database there are no columns to tell documented properties apart by.
+        $key = $result->property((new ReflectionClass($model))->getDefaultProperties()['primaryKey'] ?? '');
+        $knowsColumns = $key !== null && $key->modelAttribute;
+
         foreach ($result->publicProperties() as $property) {
+            $property = $property->column ?? $property;
+
             if ($property->modelAttribute || $property->fromDocBlock) {
-                // An accessor outside $appends only reaches JSON when something calls append().
-                $modelComponent->addAttribute($property->name, $property->appended ? $property->type : $property->type->optional());
+                // An accessor outside $appends only reaches JSON when something calls append(), and a
+                // property that is only documented, such as posts_count, when a query adds it.
+                $isAlwaysThere = $property->appended && ($property->modelAttribute || ! $knowsColumns);
+                $modelComponent->addAttribute($property->name, $isAlwaysThere ? $property->type : $property->type->optional());
             }
         }
 
