@@ -2,6 +2,7 @@
 
 namespace Laravel\Ranger\Support;
 
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Surveyor\Analyzer\Analyzer;
 use Laravel\Surveyor\Types\Contracts\Type as TypeContract;
@@ -18,13 +19,17 @@ class RouteBindingResolver
      */
     public static function resolveTypeAndKey(string $routable, $key): array
     {
-        // Only an explicit Route::bind() can say which class stands behind an
-        // abstract one, and it does so per request.
-        if (! app()->bound($routable) && ! (new ReflectionClass($routable))->isInstantiable()) {
-            return [null, $key];
-        }
+        try {
+            $booted = self::$booted[$routable] ??= app($routable);
+        } catch (BindingResolutionException $e) {
+            // Only an explicit Route::bind() can say which class stands behind an
+            // abstract one, and it does so per request.
+            if (! app()->bound($routable) && ! (new ReflectionClass($routable))->isInstantiable()) {
+                return [null, $key];
+            }
 
-        $booted = self::$booted[$routable] ??= app($routable);
+            throw $e;
+        }
 
         $key ??= $booted->getRouteKeyName();
 

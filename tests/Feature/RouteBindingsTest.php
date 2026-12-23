@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route as RouteFacade;
 use Laravel\Ranger\Collectors\Enums;
 use Laravel\Ranger\Collectors\Response;
 use Laravel\Ranger\Components\Route;
+use Laravel\Ranger\Support\RouteBindingResolver;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\NumberType;
 use Laravel\Surveyor\Types\StringType;
@@ -29,6 +30,21 @@ it('accepts anything for a parameter only an explicit binding can resolve', func
     'abstract model' => [fn (Model $record) => $record],
     'interface' => [fn (AbstractRoutable $record) => $record],
 ]);
+
+it('finds the class an interface names in its Bind attribute', function () {
+    app()->resolveEnvironmentUsing(app()->environment(...));
+
+    $file = tempnam(sys_get_temp_dir(), 'bind').'.php';
+    file_put_contents($file, '<?php namespace BindingFixtures;
+        #[\Illuminate\Container\Attributes\Bind(Page::class)]
+        interface HasSlug extends \Illuminate\Contracts\Routing\UrlRoutable {}
+        class Page extends \Illuminate\Database\Eloquent\Model implements HasSlug {
+            public function getRouteKeyName() { return "slug"; }
+        }');
+    require $file;
+
+    expect(RouteBindingResolver::resolveTypeAndKey('BindingFixtures\HasSlug', null)[1])->toBe('slug');
+});
 
 it('still resolves a concrete model', function () {
     $parameter = componentFor(RouteFacade::get('/posts/{post}', fn (Post $post) => $post))->parameters()->first();
