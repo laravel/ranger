@@ -125,6 +125,16 @@ class Ranger
     }
 
     /**
+     * Register a callback to be called when the shared data of every Inertia middleware is found.
+     *
+     * @param  callable(Collection<InertiaSharedData>): void  $callback
+     */
+    public function onAllInertiaSharedData(callable $callback): void
+    {
+        $this->addCollectionCallback(Collectors\InertiaSharedData::class, $callback);
+    }
+
+    /**
      * Register a callback to be called when the entire collection of broadcast events is found.
      *
      * @param  callable(Collection<BroadcastEvent>): void  $callback
