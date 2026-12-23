@@ -12,6 +12,7 @@ use Laravel\Ranger\Components\InertiaSharedData;
 use Laravel\Ranger\Components\Model;
 use Laravel\Ranger\Components\Route;
 use Laravel\Ranger\Support\HasPaths;
+use Throwable;
 
 class Ranger
 {
@@ -26,6 +27,22 @@ class Ranger
      * @var array<class-string<Collector>, callable[]>
      */
     protected array $collectionCallbacks = [];
+
+    /**
+     * @var (callable(class-string<Collector>, Throwable): void)|null
+     */
+    protected $failureCallback = null;
+
+    /**
+     * Register a callback to be called when a collector fails. The others
+     * still run. Without one, the first failure stops the walk.
+     *
+     * @param  callable(class-string<Collector>, Throwable): void  $callback
+     */
+    public function onFailure(callable $callback): void
+    {
+        $this->failureCallback = $callback;
+    }
 
     /**
      * Register a callback to be called when a route is found.
@@ -163,17 +180,28 @@ class Ranger
     public function walk(): void
     {
         foreach ($this->callbacks as $collector => $callbacks) {
-            app($collector)
-                ->setBasePaths(...$this->basePaths)
-                ->setAppPaths(...$this->appPaths)
-                ->run($callbacks);
+            $this->runCollector($collector, fn (Collector $instance) => $instance->run($callbacks));
         }
 
         foreach ($this->collectionCallbacks as $collector => $callbacks) {
-            app($collector)
-                ->setBasePaths(...$this->basePaths)
-                ->setAppPaths(...$this->appPaths)
-                ->runOnCollection($callbacks);
+            $this->runCollector($collector, fn (Collector $instance) => $instance->runOnCollection($callbacks));
+        }
+    }
+
+    /**
+     * @param  class-string<Collector>  $collector
+     * @param  callable(Collector): void  $run
+     */
+    protected function runCollector(string $collector, callable $run): void
+    {
+        try {
+            $run(app($collector)->setBasePaths(...$this->basePaths)->setAppPaths(...$this->appPaths));
+        } catch (Throwable $e) {
+            if ($this->failureCallback === null) {
+                throw $e;
+            }
+
+            ($this->failureCallback)($collector, $e);
         }
     }
 
