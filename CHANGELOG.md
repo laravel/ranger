@@ -1,6 +1,14 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.0...main)
+## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.1...main)
+
+## [v0.6.1](https://github.com/laravel/ranger/compare/v0.6.0...v0.6.1) - 2026-12-23
+
+### What's Changed
+
+* Keep a resource's unknown keys by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/72
+
+**Full Changelog**: https://github.com/laravel/ranger/compare/v0.6.0...v0.6.1
 
 ## [v0.6.0](https://github.com/laravel/ranger/compare/v0.5.1...v0.6.0) - 2026-12-23
 
