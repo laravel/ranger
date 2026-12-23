@@ -1,6 +1,14 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.1...main)
+## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.2...main)
+
+## [v0.6.2](https://github.com/laravel/ranger/compare/v0.6.1...v0.6.2) - 2026-12-23
+
+### What's Changed
+
+* Add the pivot to many-to-many relations by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/73
+
+**Full Changelog**: https://github.com/laravel/ranger/compare/v0.6.1...v0.6.2
 
 ## [v0.6.1](https://github.com/laravel/ranger/compare/v0.6.0...v0.6.1) - 2026-12-23
 
