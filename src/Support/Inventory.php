@@ -16,7 +16,7 @@ use Throwable;
 
 class Inventory
 {
-    protected const VERSION = 1;
+    protected const VERSION = 2;
 
     protected const HASH = 'xxh128';
 
@@ -32,6 +32,11 @@ class Inventory
      * @var array<string, array<DiscoveredStructure>>
      */
     protected static array $scans = [];
+
+    /**
+     * @var array<string, list<class-string>>
+     */
+    protected static array $sharing = [];
 
     /**
      * @param  list<string>  $paths
@@ -50,6 +55,7 @@ class Inventory
     public static function flush(): void
     {
         static::$scans = [];
+        static::$sharing = [];
     }
 
     /**
@@ -166,6 +172,18 @@ class Inventory
     }
 
     /**
+     * Classes with a call to Inertia::share() somewhere in their file.
+     *
+     * @return list<class-string>
+     */
+    public function classesSharingInertiaProps(): array
+    {
+        $this->structures();
+
+        return static::$sharing[implode('|', $this->paths)];
+    }
+
+    /**
      * @return list<class-string>
      */
     public function enums(): array
@@ -224,12 +242,19 @@ class Inventory
         }
 
         $structures = [];
+        $sharing = [];
 
         foreach ($records as $record) {
             foreach ($record['structures'] as $fqcn => $structure) {
                 $structures[$fqcn] = $structure;
+
+                if ($record['sharing'] && $structure instanceof DiscoveredClass) {
+                    $sharing[] = $structure->getFcqn();
+                }
             }
         }
+
+        static::$sharing[implode('|', $this->paths)] = $sharing;
 
         // The resolver's docblock names only the subclasses it acts on, but it
         // reads the whole discovered set.
@@ -240,7 +265,7 @@ class Inventory
     }
 
     /**
-     * @return array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>}
+     * @return array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>, sharing: bool}
      */
     protected function record(FileTokenParser $parser, string $stamp, string $file): array
     {
@@ -254,7 +279,12 @@ class Inventory
             $structures = [];
         }
 
-        return ['stamp' => $stamp, 'hash' => hash(self::HASH, $contents), 'structures' => $structures];
+        return [
+            'stamp' => $stamp,
+            'hash' => hash(self::HASH, $contents),
+            'structures' => $structures,
+            'sharing' => preg_match('/\bInertia\s*::\s*share(Once)?\s*\(/', $contents) === 1,
+        ];
     }
 
     /**
@@ -267,7 +297,7 @@ class Inventory
      * runs within the same second as the save that woke it. Files that old or
      * older cannot be in that window, so only the recent ones are read.
      *
-     * @param  array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>}  $record
+     * @param  array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>, sharing: bool}  $record
      */
     protected function racy(int $mtime, ?int $writtenAt, string $file, array $record): bool
     {
@@ -315,7 +345,7 @@ class Inventory
     }
 
     /**
-     * @return array{0: array<string, array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>}>, 1: int|null}
+     * @return array{0: array<string, array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>, sharing: bool}>, 1: int|null}
      */
     protected function load(): array
     {
@@ -339,7 +369,7 @@ class Inventory
     }
 
     /**
-     * @param  array<string, array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>}>  $records
+     * @param  array<string, array{stamp: string, hash: string, structures: array<string, DiscoveredStructure>, sharing: bool}>  $records
      */
     protected function save(array $records): void
     {
