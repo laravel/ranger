@@ -1,5 +1,8 @@
 <?php
 
+use App\Events\BookBorrowed;
+use App\Events\BookLost;
+use App\Events\LibraryEvent;
 use App\Events\OrderShipped;
 use App\Events\PostCreated;
 use App\Events\PostUpdated;
@@ -7,6 +10,8 @@ use App\Events\UserCreated;
 use App\Events\UserUpdated;
 use Laravel\Ranger\Collectors\BroadcastEvents;
 use Laravel\Ranger\Components\BroadcastEvent;
+use Laravel\Surveyor\Types\ArrayType;
+use Laravel\Surveyor\Types\MixedType;
 
 beforeEach(function () {
     $this->collector = app(BroadcastEvents::class);
@@ -17,7 +22,7 @@ describe('broadcast event collection', function () {
         $events = $this->collector->collect();
 
         expect($events)->not->toBeEmpty();
-        expect($events)->toHaveCount(6);
+        expect($events)->toHaveCount(8);
     });
 
     it('finds UserCreated event', function () {
@@ -88,6 +93,27 @@ describe('broadcast event data', function () {
         $postCreated = $events->first(fn (BroadcastEvent $e) => $e->className === PostCreated::class);
 
         expect($postCreated->data)->not->toBeNull();
+    });
+});
+
+describe('inherited broadcast methods', function () {
+    it('leaves out an abstract event, which is never dispatched', function () {
+        expect($this->collector->collect()->pluck('className'))->not->toContain(LibraryEvent::class);
+    });
+
+    it('takes the name and payload from the parent that declares them', function () {
+        $event = $this->collector->collect()->firstWhere('className', BookBorrowed::class);
+
+        expect($event->name)->toBe('library.changed')
+            ->and($event->data)->toBeInstanceOf(ArrayType::class)
+            ->and($event->data->value)->toHaveKey('details');
+    });
+
+    it('promises no payload when the event overrides a method of the parent that builds it', function () {
+        $event = $this->collector->collect()->firstWhere('className', BookLost::class);
+
+        expect($event->name)->toBe('book.lost')
+            ->and($event->data)->toBeInstanceOf(MixedType::class);
     });
 });
 
