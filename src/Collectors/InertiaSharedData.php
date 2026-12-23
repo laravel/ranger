@@ -23,9 +23,54 @@ class InertiaSharedData extends Collector
      */
     public function collect(): Collection
     {
-        $discovered = $this->inventory()->classesExtending('Inertia\\Middleware');
+        $middleware = collect($this->inventory()->classesExtending('Inertia\\Middleware'))->map($this->processSharedData(...));
+        $elsewhere = $this->sharedElsewhere();
 
-        return collect($discovered)->map($this->processSharedData(...));
+        if ($elsewhere === null) {
+            return $middleware;
+        }
+
+        return $middleware
+            ->whenEmpty(fn ($none) => $none->push(new SharedDataComponent(new ArrayType([]))))
+            ->map(fn (SharedDataComponent $shared) => new SharedDataComponent($this->addSometimes($shared->data, $elsewhere), $shared->withAllErrors));
+    }
+
+    /**
+     * What the application shares by calling Inertia::share() itself. Nothing
+     * says which pages those calls run for, so any page may have the props.
+     */
+    protected function sharedElsewhere(): ?ArrayType
+    {
+        $shared = null;
+
+        foreach ($this->inventory()->classesSharingInertiaProps() as $class) {
+            foreach ($this->analyzer->analyzeClass($class)->result()?->methods() ?? [] as $method) {
+                if ($props = $method->sharedProps()) {
+                    $shared = $shared === null
+                        ? $this->addSometimes(new ArrayType([]), $props)
+                        : $this->addSometimes($shared, $props);
+                }
+            }
+        }
+
+        return $shared;
+    }
+
+    protected function addSometimes(ArrayType $data, ArrayType $extra): ArrayType
+    {
+        $value = $data->value;
+
+        foreach ($extra->value as $key => $type) {
+            $known = $value[$key] ?? null;
+
+            $value[$key] = match (true) {
+                $known === null => (clone $type)->optional(),
+                $known instanceof ArrayType && $type instanceof ArrayType => $this->addSometimes($known, $type)->optional($known->isOptional()),
+                default => (clone Type::either($known, $type))->optional($known->isOptional()),
+            };
+        }
+
+        return (new ArrayType($value))->withUnknownKeys($data->hasUnknownKeys() || $extra->hasUnknownKeys());
     }
 
     /**
@@ -60,8 +105,18 @@ class InertiaSharedData extends Collector
             $data = new ArrayType($finalArray);
         }
 
+        if (! $data instanceof ArrayType) {
+            $data = (new ArrayType([]))->withUnknownKeys();
+        }
+
+        $once = $result->hasMethod('shareOnce') ? $result->getMethod('shareOnce')?->returnType() : null;
+
+        if ($once instanceof ArrayType) {
+            $data = (new ArrayType([...$data->value, ...$once->value]))->withUnknownKeys($data->hasUnknownKeys() || $once->hasUnknownKeys());
+        }
+
         // Inertia types `errors` itself, from the setting below.
-        if ($data instanceof ArrayType && array_key_exists('errors', $data->value)) {
+        if (array_key_exists('errors', $data->value)) {
             $data = (new ArrayType(array_diff_key($data->value, ['errors' => true])))->withUnknownKeys($data->hasUnknownKeys());
         }
 
