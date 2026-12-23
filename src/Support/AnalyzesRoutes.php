@@ -5,13 +5,35 @@ namespace Laravel\Ranger\Support;
 use Closure;
 use Laravel\Surveyor\Analyzed\MethodResult;
 use Laravel\Surveyor\Debug\Debug;
+use ReflectionFunction;
 
 trait AnalyzesRoutes
 {
+    protected function analyzeClosure(Closure $closure): ?MethodResult
+    {
+        $reflection = new ReflectionFunction($closure);
+        $path = $reflection->getFileName();
+
+        if ($path === false || ! is_file($path)) {
+            return null;
+        }
+
+        $returnType = $this->analyzer->analyze($path)->analyzed()?->closureReturnType($reflection->getStartLine(), $reflection->getEndLine());
+
+        if ($returnType === null) {
+            return null;
+        }
+
+        $result = new MethodResult('__invoke');
+        $result->addReturnType($returnType, $reflection->getStartLine());
+
+        return $result;
+    }
+
     protected function analyzeRoute(array $action): ?MethodResult
     {
         if ($action['uses'] instanceof Closure) {
-            return null;
+            return $this->analyzeClosure($action['uses']);
         }
 
         $uses = @unserialize($action['uses']) ?: $action['uses'];
