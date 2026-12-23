@@ -43,14 +43,15 @@ class Enums extends Collector
 
         $cases = [];
 
-        foreach ($reflection->getCases() as $index => $case) {
+        foreach ($reflection->getCases() as $case) {
             if (Ignores::marked($case)) {
                 continue;
             }
 
             $cases[$case->getName()] = $case instanceof ReflectionEnumBackedCase
                 ? $case->getBackingValue()
-                : $index;
+                // Laravel sends the name of a case that has no value.
+                : $case->getName();
         }
 
         $component = new EnumComponent($enum, $cases);

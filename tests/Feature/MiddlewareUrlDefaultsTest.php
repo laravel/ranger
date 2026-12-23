@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\GlobalUrlDefaultsMiddleware;
+use App\Http\Middleware\RequestUrlDefaultsMiddleware;
 use App\Http\Middleware\UrlDefaultsMiddleware;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Route as RouteFacade;
@@ -84,4 +85,14 @@ it('prefers route middleware defaults over global middleware defaults', function
         ->get('/precedence-defaults/{locale}', fn () => '');
 
     expect(localeParameter('precedence-defaults')->default)->toBe('en');
+});
+
+it('leaves a default that depends on the request to the browser', function () {
+    RouteFacade::middleware(RequestUrlDefaultsMiddleware::class)
+        ->get('/request-defaults/{locale}', fn () => '');
+
+    expect(localeParameter('request-defaults'))
+        ->optional->toBeTrue()
+        ->default->toBeNull()
+        ->needsDefault->toBeTrue();
 });

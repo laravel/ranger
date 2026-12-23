@@ -83,8 +83,8 @@ it('captures unit enum cases correctly', function () {
 
     expect($userRole->cases)->toHaveCount(2);
     expect($userRole->cases)->toMatchArray([
-        'BAR' => 0,
-        'FOO' => 1,
+        'BAR' => 'BAR',
+        'FOO' => 'FOO',
     ]);
 });
 
@@ -114,7 +114,7 @@ it('gets an enum outside the configured application paths', function (string $en
     expect($component->filePath())->toBe(realpath(app_path('Enums/'.class_basename($enum).'.php')));
 })->with([
     'integer backed enum' => [NumericEnum::class, ['ONE' => 1, 'TWO' => 2]],
-    'unit enum' => [UnitEnum::class, ['BAR' => 0, 'FOO' => 1]],
+    'unit enum' => [UnitEnum::class, ['BAR' => 'BAR', 'FOO' => 'FOO']],
     'string backed enum with an ignored case' => [PartiallyIgnoredEnum::class, [
         'PUBLIC_CASE' => 'public',
         'OTHER_CASE' => 'other',

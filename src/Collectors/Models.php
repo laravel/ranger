@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOneOrMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ use Laravel\Surveyor\Types\BoolType;
 use Laravel\Surveyor\Types\ClassType;
 use Laravel\Surveyor\Types\Contracts\Type as SurveyorTypeContract;
 use Laravel\Surveyor\Types\Type;
+use Laravel\Surveyor\Types\UnionType;
 use ReflectionClass;
 use Throwable;
 
@@ -189,6 +191,32 @@ class Models extends Collector
         return $result->getProperty($propertyName)->type->value;
     }
 
+    /**
+     * A morphTo() reaches every model its docblock names, and can't say which without one.
+     */
+    protected function resolveMorphTo(?SurveyorTypeContract $related, bool $required): SurveyorTypeContract
+    {
+        $models = [];
+
+        foreach ($related instanceof UnionType ? $related->types : [$related] as $model) {
+            if (! $model instanceof ClassType) {
+                return Type::mixed()->required($required);
+            }
+
+            if (! $this->modelComponents->offsetExists($model->value)) {
+                $this->toComponent($model->value);
+            }
+
+            if (isset($this->ignoredModels[$model->value])) {
+                return Type::mixed()->required($required);
+            }
+
+            $models[] = new ClassType($model->value);
+        }
+
+        return Type::union(...$models)->nullable()->required($required);
+    }
+
     protected function resolveReturnType(SurveyorTypeContract $type, bool $required): ?SurveyorTypeContract
     {
         if (! $type instanceof ClassType) {
@@ -196,6 +224,10 @@ class Models extends Collector
         }
 
         $relatedModel = $type->genericTypes()['TRelatedModel'] ?? null;
+
+        if ($type->value === MorphTo::class) {
+            return $this->resolveMorphTo($relatedModel, $required);
+        }
 
         if (! $relatedModel || ! $relatedModel instanceof ClassType) {
             return null;

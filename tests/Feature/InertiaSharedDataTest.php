@@ -38,3 +38,11 @@ it('sets withAllErrors to true when property is set to true', function () {
 
     expect($component)->toBeInstanceOf(InertiaSharedDataComponent::class);
 });
+
+it('leaves the errors to Inertia, which types them itself', function () {
+    $component = $this->collector->collect()->first(
+        fn (InertiaSharedDataComponent $c) => array_key_exists('flash', $c->data->value)
+    );
+
+    expect(array_keys($component->data->value))->toBe(['auth', 'flash']);
+});
