@@ -1,6 +1,39 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/ranger/compare/v0.5.1...main)
+## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.0...main)
+
+## [v0.6.0](https://github.com/laravel/ranger/compare/v0.5.1...v0.6.0) - 2026-12-23
+
+### What's Changed
+
+* Re-enable tests in CI by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/49
+* Composer dependencies audit by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/50
+* Bump Inertia dev dependency to 3.0 by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/51
+* Fix static analysis branch in workflow by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/52
+* Bump phpstan to level 5 and fix errors by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/53
+* Resolve middleware aliases when inferring URL defaults by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/54
+* Remove security policy in favor of the org-wide default by [@pushpak1300](https://github.com/pushpak1300) in https://github.com/laravel/ranger/pull/58
+* Bump shivammathur/setup-php from 2.37.2 to 2.40.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/ranger/pull/59
+* Preserve resource payload types from Surveyor by [@fouteox](https://github.com/fouteox) in https://github.com/laravel/ranger/pull/56
+* Allow looking up enums outside the collected paths by [@fouteox](https://github.com/fouteox) in https://github.com/laravel/ranger/pull/55
+* Find classes whose ancestry leaves the scanned paths by [@mjovanovski709](https://github.com/mjovanovski709) in https://github.com/laravel/ranger/pull/60
+* Bump shivammathur/setup-php from 2.40.0 to 2.41.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/ranger/pull/63
+* Follow inherited broadcast methods and explicit __invoke routes by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/64
+* Keep every type of a prop, and mark unappended accessors optional by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/65
+* Collect JSON responses of any shape by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/66
+* Make documented counts optional and let relations share a column's name by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/67
+* Resolve closures, enum values, scoped defaults and morph targets by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/68
+* Let one collector fail without taking the others with it by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/69
+* Resolve an interface that names its class in a Bind attribute by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/70
+* Collect Inertia props shared outside the middleware by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/71
+
+### New Contributors
+
+* [@pushpak1300](https://github.com/pushpak1300) made their first contribution in https://github.com/laravel/ranger/pull/58
+* [@fouteox](https://github.com/fouteox) made their first contribution in https://github.com/laravel/ranger/pull/56
+* [@mjovanovski709](https://github.com/mjovanovski709) made their first contribution in https://github.com/laravel/ranger/pull/60
+
+**Full Changelog**: https://github.com/laravel/ranger/compare/v0.5.1...v0.6.0
 
 ## [v0.5.1](https://github.com/laravel/ranger/compare/v0.5.0...v0.5.1) - 2026-09-02
 
@@ -33,16 +66,16 @@
 * Add Dependabot cooldown of 5 days by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/ranger/pull/38
 * Add support for eloquent class attributes by [@jradtilbrook](https://github.com/jradtilbrook) in https://github.com/laravel/ranger/pull/37
 * Enable Dependabot auto-merge by [@nunomaduro](https://github.com/nunomaduro) in https://github.com/laravel/ranger/pull/39
-* Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/ranger/pull/40
-* Bump actions/checkout from 6.0.3 to 7.0.0 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/ranger/pull/42
-* Bump actions/checkout from 7.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/laravel/ranger/pull/43
+* Bump actions/checkout from 6.0.2 to 6.0.3 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/ranger/pull/40
+* Bump actions/checkout from 6.0.3 to 7.0.0 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/ranger/pull/42
+* Bump actions/checkout from 7.0.0 to 7.0.1 in the github-actions group by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/laravel/ranger/pull/43
 * Count a single rule parameter as having parameters by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/44
 * Stop stripping quotes from URL default values by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/45
 
 ### New Contributors
 
 * [@jradtilbrook](https://github.com/jradtilbrook) made their first contribution in https://github.com/laravel/ranger/pull/37
-* [@dependabot](https://github.com/dependabot)[bot] made their first contribution in https://github.com/laravel/ranger/pull/40
+* [@dependabot](https://github.com/dependabot)\[bot\] made their first contribution in https://github.com/laravel/ranger/pull/40
 
 **Full Changelog**: https://github.com/laravel/ranger/compare/v0.2.5...v0.3.0
 
