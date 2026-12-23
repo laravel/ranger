@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\TaggedUserResource;
 use App\Http\Resources\UserJsonApiResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
@@ -28,6 +29,11 @@ class ResourceController
     public function jsonApi(User $user): UserJsonApiResource
     {
         return new UserJsonApiResource($user);
+    }
+
+    public function tagged(User $user): TaggedUserResource
+    {
+        return new TaggedUserResource($user, ['team' => 'Analytics']);
     }
 
     public function summary(): CheckoutSummary
