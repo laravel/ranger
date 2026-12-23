@@ -5,6 +5,7 @@ use Laravel\Ranger\Components\JsonApiResponse;
 use Laravel\Ranger\Components\JsonResponse;
 use Laravel\Ranger\Components\ResourceResponse;
 use Laravel\Ranger\Components\Route;
+use Laravel\Surveyor\Types\ArrayType;
 
 beforeEach(function () {
     $this->routes = app(Routes::class)->collect();
@@ -36,6 +37,14 @@ describe('resource responses', function () {
         expect($responses[0])->toBeInstanceOf(ResourceResponse::class);
         expect($responses[0]->resourceClass)->toBe('App\\Http\\Resources\\UserResource');
         expect($responses[0]->isCollection)->toBeTrue();
+    });
+
+    it('keeps a note that a resource may send keys it does not name', function () {
+        $data = ranger_route('resources.users.tagged')->possibleResponses()[0]->data;
+
+        expect($data)->toBeInstanceOf(ArrayType::class)
+            ->and($data->keys())->toContain('name')
+            ->and($data->hasUnknownKeys())->toBeTrue();
     });
 
     it('does not duplicate Eloquent resource responses when the controller declares JsonResource as the return type', function () {
