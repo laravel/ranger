@@ -12,7 +12,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ranger\Collectors\Models;
 use Laravel\Ranger\Components\Model;
-use Laravel\Surveyor\Analyzer\AnalyzedCache;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\ClassType;
 use Laravel\Surveyor\Types\Type;
@@ -249,9 +248,9 @@ describe('serialization visibility', function () {
 });
 
 describe('documented properties', function () {
-    beforeEach(fn () => AnalyzedCache::clear());
+    beforeEach(fn () => forgetAnalysis());
 
-    afterEach(fn () => AnalyzedCache::clear());
+    afterEach(fn () => forgetAnalysis());
 
     it('may leave out one that no column backs, such as a count', function () {
         Schema::create('shelves', function (Blueprint $table) {
