@@ -26,7 +26,7 @@
         "illuminate/support": "^12.0|^13.0",
         "illuminate/validation": "^12.0|^13.0",
         "laravel/serializable-closure": "^2.0",
-        "laravel/surveyor": "^0.4.0",
+        "laravel/surveyor": "^0.4.2",
         "spatie/php-structure-discoverer": "^2.3",
         "vlucas/phpdotenv": "^5.6"
     },
