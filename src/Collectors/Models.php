@@ -19,6 +19,7 @@ use Laravel\Ranger\Components\Model as ModelComponent;
 use Laravel\Ranger\Support\Ignores;
 use Laravel\Surveyor\Analyzed\ClassLikeResult;
 use Laravel\Surveyor\Analyzer\Analyzer;
+use Laravel\Surveyor\Analyzer\ModelAnalyzer;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\BoolType;
 use Laravel\Surveyor\Types\ClassType;
@@ -118,6 +119,11 @@ class Models extends Collector
 
                 if ($returnType === null) {
                     continue;
+                }
+
+                if ($returnType instanceof ArrayType && $pivot = app(ModelAnalyzer::class)->pivotShape($model, $method->name())) {
+                    $returnType = (new ArrayType(array_map(fn ($related) => Type::intersection($related, $pivot), $returnType->value)))
+                        ->optional($returnType->isOptional());
                 }
 
                 $modelComponent->addRelation($method->name(), $returnType);
