@@ -14,6 +14,7 @@ use Laravel\Ranger\Collectors\Models;
 use Laravel\Ranger\Components\Model;
 use Laravel\Surveyor\Types\ArrayType;
 use Laravel\Surveyor\Types\ClassType;
+use Laravel\Surveyor\Types\IntersectionType;
 use Laravel\Surveyor\Types\MixedType;
 use Laravel\Surveyor\Types\Type;
 use Laravel\Surveyor\Types\UnionType;
@@ -95,6 +96,16 @@ describe('model relations', function () {
         expect($relations['user'])->toBeInstanceOf(ClassType::class);
         expect($relations['user']->value)->toBe(User::class);
         expect($relations['user']->isNullable())->toBeTrue();
+    });
+
+    it('adds the pivot to the models of a many-to-many relation', function () {
+        $relation = $this->collector->collect()->first(fn (Model $m) => $m->name === Post::class)->getRelations()['likers'];
+
+        expect($relation)->toBeInstanceOf(ArrayType::class)
+            ->and($relation->isOptional())->toBeTrue()
+            ->and($relation->value[0])->toBeInstanceOf(IntersectionType::class)
+            ->and($relation->value[0]->types[0]->value)->toBe(User::class)
+            ->and($relation->value[0]->types[1]->value['pivot']->keys())->toBe(['post_id', 'user_id', 'reaction']);
     });
 
     it('resolves hasMany relation to an array of the related model', function () {
