@@ -290,6 +290,29 @@ describe('documented properties', function () {
         expect($attributes['name']->isOptional())->toBeFalse();
         expect($attributes['books_count']->isOptional())->toBeFalse();
     });
+
+    it('keeps them all when only some columns are known', function () {
+        $directory = sys_get_temp_dir().'/ranger_'.bin2hex(random_bytes(6));
+        mkdir($directory);
+        file_put_contents($directory.'/2024_01_01_000000_shelves.php', <<<'PHP'
+            <?php
+            return new class extends Illuminate\Database\Migrations\Migration {
+                public function up() {
+                    Schema::create('shelves', function ($table) { $table->id(); $table->string($name); });
+                }
+            };
+            PHP);
+        app('migrator')->path($directory);
+
+        $model = $this->collector->collect()->first(fn (Model $m) => $m->name === Shelf::class);
+
+        unlink($directory.'/2024_01_01_000000_shelves.php');
+        rmdir($directory);
+
+        expect($model->hasUnknownColumns())->toBeTrue()
+            ->and($model->getAttributes())->toHaveKey('id')
+            ->and($model->getAttributes()['books_count']->isOptional())->toBeFalse();
+    });
 });
 
 it('points a morphTo relation at every model its docblock names', function () {
