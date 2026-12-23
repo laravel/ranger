@@ -84,6 +84,7 @@ class Models extends Collector
         $modelComponent = new ModelComponent($model);
 
         $eagerLoadRelations = $this->getModelArrayProperty($model, 'with');
+        $modelComponent->setUnknownColumns($result->hasUnknownColumns());
         $modelComponent->setSnakeCaseAttributes($this->shouldSnakeCase($result));
         $modelComponent->setHidden($this->getModelArrayProperty($model, 'hidden'));
         $modelComponent->setVisible($this->getModelArrayProperty($model, 'visible'));

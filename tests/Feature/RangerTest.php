@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Broadcast;
+use Laravel\Ranger\Collectors\Collector;
+use Laravel\Ranger\Collectors\Enums;
 use Laravel\Ranger\Components\BroadcastChannel;
 use Laravel\Ranger\Components\BroadcastEvent;
 use Laravel\Ranger\Components\Enum;
@@ -237,5 +239,39 @@ describe('multiple callbacks', function () {
         expect($enumCount)->toBeGreaterThan(0);
         expect($modelCount)->toBeGreaterThan(0);
         expect($routeCount)->toBeGreaterThan(0);
+    });
+});
+
+describe('failures', function () {
+    beforeEach(function () {
+        app()->bind(Enums::class, fn () => new class extends Collector
+        {
+            public function collect(): Collection
+            {
+                throw new RuntimeException('Broken enum');
+            }
+        });
+
+        $this->routes = 0;
+        $this->ranger->onEnum(fn () => null);
+        $this->ranger->onRoutes(function (Collection $routes) {
+            $this->routes = $routes->count();
+        });
+    });
+
+    it('runs the other collectors and reports the one that failed', function () {
+        $failures = [];
+        $this->ranger->onFailure(function (string $collector, Throwable $e) use (&$failures) {
+            $failures[$collector] = $e->getMessage();
+        });
+
+        $this->ranger->walk();
+
+        expect($failures)->toBe([Enums::class => 'Broken enum'])
+            ->and($this->routes)->toBeGreaterThan(0);
+    });
+
+    it('throws when nobody asked to hear about failures', function () {
+        expect(fn () => $this->ranger->walk())->toThrow(RuntimeException::class, 'Broken enum');
     });
 });
