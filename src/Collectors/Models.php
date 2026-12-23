@@ -94,9 +94,9 @@ class Models extends Collector
         $this->modelComponents->offsetSet($modelComponent->name, $modelComponent);
         $modelComponent->setFilePath($result->filePath());
 
-        // Without a database there are no columns to tell documented properties apart by.
+        // Unless every column is known, a documented property may well be one of them.
         $key = $result->property((new ReflectionClass($model))->getDefaultProperties()['primaryKey'] ?? '');
-        $knowsColumns = $key !== null && $key->modelAttribute;
+        $knowsColumns = $key !== null && $key->modelAttribute && ! $result->hasUnknownColumns();
 
         foreach ($result->publicProperties() as $property) {
             $property = $property->column ?? $property;

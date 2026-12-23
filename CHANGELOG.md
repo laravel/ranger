@@ -1,6 +1,22 @@
 # Release Notes
 
-## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.1...main)
+## [Unreleased](https://github.com/laravel/ranger/compare/v0.6.3...main)
+
+## [v0.6.3](https://github.com/laravel/ranger/compare/v0.6.2...v0.6.3) - 2026-12-23
+
+### What's Changed
+
+* Keep documented properties required when only some columns are known by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/74
+
+**Full Changelog**: https://github.com/laravel/ranger/compare/v0.6.2...v0.6.3
+
+## [v0.6.2](https://github.com/laravel/ranger/compare/v0.6.1...v0.6.2) - 2026-12-23
+
+### What's Changed
+
+* Add the pivot to many-to-many relations by [@joetannenbaum](https://github.com/joetannenbaum) in https://github.com/laravel/ranger/pull/73
+
+**Full Changelog**: https://github.com/laravel/ranger/compare/v0.6.1...v0.6.2
 
 ## [v0.6.1](https://github.com/laravel/ranger/compare/v0.6.0...v0.6.1) - 2026-12-23
 
