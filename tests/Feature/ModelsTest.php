@@ -189,6 +189,14 @@ describe('serialization visibility', function () {
         expect($visibility->getAppends())->toBe(['display_name']);
     });
 
+    it('marks an accessor outside $appends as optional', function () {
+        $visibility = $this->collector->collect()->first(fn (Model $m) => $m->name === Visibility::class);
+        $attributes = $visibility->getAttributes();
+
+        expect($attributes['display_name']->isOptional())->toBeFalse();
+        expect($attributes['initials']->isOptional())->toBeTrue();
+    });
+
     it('defaults visibility lists to empty arrays when undefined', function () {
         $models = $this->collector->collect();
         $postModel = $models->first(fn (Model $m) => $m->name === Post::class);

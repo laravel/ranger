@@ -92,7 +92,8 @@ class Models extends Collector
 
         foreach ($result->publicProperties() as $property) {
             if ($property->modelAttribute || $property->fromDocBlock) {
-                $modelComponent->addAttribute($property->name, $property->type);
+                // An accessor outside $appends only reaches JSON when something calls append().
+                $modelComponent->addAttribute($property->name, $property->appended ? $property->type : $property->type->optional());
             }
         }
 

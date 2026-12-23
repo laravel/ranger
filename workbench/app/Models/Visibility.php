@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -28,4 +29,14 @@ class Visibility extends Model
     protected $appends = [
         'display_name',
     ];
+
+    protected function displayName(): Attribute
+    {
+        return Attribute::make(get: fn (): string => ucfirst($this->name));
+    }
+
+    protected function initials(): Attribute
+    {
+        return Attribute::make(get: fn (): string => substr($this->name, 0, 1));
+    }
 }
