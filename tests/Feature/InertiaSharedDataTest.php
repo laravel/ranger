@@ -46,3 +46,33 @@ it('leaves the errors to Inertia, which types them itself', function () {
 
     expect(array_keys($component->data->value))->toBe(['auth', 'flash']);
 });
+
+it('adds what is shared outside the middleware, which any page may have', function () {
+    $directory = sys_get_temp_dir().'/'.uniqid('shared_');
+    mkdir($directory);
+
+    file_put_contents($directory.'/ShopMiddleware.php', '<?php namespace SharedFixtures;
+        class ShopMiddleware extends \Inertia\Middleware {
+            public function share(\Illuminate\Http\Request $request): array { return ["shop" => ["name" => "Dune"]]; }
+            public function shareOnce(\Illuminate\Http\Request $request): array { return ["countries" => fn () => ["NL"]]; }
+        }');
+    file_put_contents($directory.'/ShowBanner.php', '<?php namespace SharedFixtures;
+        use Inertia\Inertia;
+        class ShowBanner {
+            public function handle($request, $next) { Inertia::share(["banner" => "Sale"]); Inertia::share("shop.open", true); return $next($request); }
+        }');
+
+    require_once $directory.'/ShopMiddleware.php';
+    require_once $directory.'/ShowBanner.php';
+
+    $this->collector->setAppPaths($directory);
+    $shared = $this->collector->collect();
+    $props = $shared->sole()->data->value;
+
+    expect(array_keys($props))->toBe(['shop', 'countries', 'banner'])
+        ->and($props['shop']->isOptional())->toBeFalse()
+        ->and($props['countries']->isOptional())->toBeFalse()
+        ->and($props['banner']->isOptional())->toBeTrue()
+        ->and($props['shop']->value['name']->isOptional())->toBeFalse()
+        ->and($props['shop']->value['open']->isOptional())->toBeTrue();
+});
