@@ -43,7 +43,7 @@ class BroadcastEvents extends Collector
     protected function toBroadcastEvent(string $class): ?BroadcastEvent
     {
         // An abstract base is never dispatched itself, so it has no name or payload on the wire.
-        if (! (new ReflectionClass($class))->isInstantiable()) {
+        if ((new ReflectionClass($class))->isAbstract()) {
             return null;
         }
 
