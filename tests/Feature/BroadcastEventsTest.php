@@ -3,6 +3,7 @@
 use App\Events\BookBorrowed;
 use App\Events\BookLost;
 use App\Events\LibraryEvent;
+use App\Events\OrderScanned;
 use App\Events\OrderShipped;
 use App\Events\PostCreated;
 use App\Events\PostUpdated;
@@ -22,7 +23,7 @@ describe('broadcast event collection', function () {
         $events = $this->collector->collect();
 
         expect($events)->not->toBeEmpty();
-        expect($events)->toHaveCount(8);
+        expect($events)->toHaveCount(9);
     });
 
     it('finds UserCreated event', function () {
@@ -99,6 +100,13 @@ describe('broadcast event data', function () {
 describe('inherited broadcast methods', function () {
     it('leaves out an abstract event, which is never dispatched', function () {
         expect($this->collector->collect()->pluck('className'))->not->toContain(LibraryEvent::class);
+    });
+
+    it('collects an event that is only created through a named constructor', function () {
+        $event = $this->collector->collect()->firstWhere('className', OrderScanned::class);
+
+        expect($event)->not->toBeNull()
+            ->and($event->data->value)->toHaveKey('tag');
     });
 
     it('takes the name and payload from the parent that declares them', function () {
